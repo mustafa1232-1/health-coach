@@ -6,7 +6,7 @@ import { prisma } from '../db';
 let app: App | null = null;
 let initTried = false;
 
-function init() {
+export function initPush() {
   if (initTried) return app;
   initTried = true;
   const raw = config.firebaseServiceAccount.trim();
@@ -25,7 +25,7 @@ function init() {
 }
 
 export async function sendPush(userIds: string[], title: string, body: string, data: Record<string, string> = {}) {
-  const a = init();
+  const a = initPush();
   if (!a || userIds.length === 0) return;
   const devices = await prisma.device.findMany({ where: { userId: { in: userIds } } });
   if (!devices.length) return;
