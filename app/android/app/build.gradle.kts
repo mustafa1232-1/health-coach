@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.healthcoach.health_coach"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
