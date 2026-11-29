@@ -21,10 +21,9 @@ flutter build apk --release
 - **المدرب:** زر "دخول المدرب" برقم الهاتف وكلمة المرور (متغيرات `ADMIN_PHONE` / `ADMIN_PASSWORD` على Railway).
 
 ## الإشعارات (Firebase)
-الإشعارات داخل التطبيق والمحادثة الفورية تعمل بدون Firebase. لإشعارات الهاتف عندما يكون التطبيق مغلقاً:
-1. أنشئ مشروع Firebase وأضف تطبيق Android (`com.example.health_coach` أو غيّر الـ applicationId) و iOS.
-2. ضع `google-services.json` في `android/app/` و `GoogleService-Info.plist` في `ios/Runner/`، وفعّل إضافة `com.google.gms.google-services` في Gradle.
-3. على Railway ضع متغير `FIREBASE_SERVICE_ACCOUNT` (محتوى JSON لحساب الخدمة).
+مشروع Firebase: `health-coach-mm-2611`. ملف `android/app/google-services.json` و `ios/Runner/GoogleService-Info.plist` موجودان في المستودع.
+- على iOS: افتح `ios/Runner.xcworkspace` في Xcode واسحب `GoogleService-Info.plist` إلى مجموعة Runner (Add to target)، وفعّل Push Notifications وارفع مفتاح APNs في إعدادات Firebase.
+- على الخادم: متغير `FIREBASE_SERVICE_ACCOUNT` في Railway يحمل مفتاح حساب الخدمة (JSON).
 
 ## البنية
 - `lib/core` — الاتصال بالـ API، الجلسة، الثيم، الترجمة، Socket.IO، الإشعارات.
