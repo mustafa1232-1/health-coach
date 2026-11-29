@@ -5,6 +5,7 @@ import { initRealtime } from './realtime';
 import { startScheduler } from './jobs/scheduler';
 import { ensureAdmin } from './seed-admin';
 import { seedLibraryIfEmpty } from './seed-data';
+import { initPush } from './lib/push';
 
 async function main() {
   await ensureAdmin();
@@ -13,6 +14,7 @@ async function main() {
   const server = http.createServer(app);
   initRealtime(server);
   startScheduler();
+  initPush();
   server.listen(config.port, () => console.log(`API listening on :${config.port}`));
 }
 
