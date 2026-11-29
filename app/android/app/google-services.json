@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "961386225510",
+    "project_id": "health-coach-mm-2611",
+    "storage_bucket": "health-coach-mm-2611.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:961386225510:android:0d0c8e3ecda519678eb2a7",
+        "android_client_info": {
+          "package_name": "com.healthcoach.health_coach"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBPLDf0oThakWpl11cOh4eo6MGcWLo8Hkw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
