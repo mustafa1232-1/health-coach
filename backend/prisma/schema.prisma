@@ -1,0 +1,553 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum UserStatus {
+  PENDING // signed up, waiting for admin activation
+  ACTIVE
+  FROZEN
+  EXPIRED
+  STOPPED
+  REJECTED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum DiscountType {
+  NONE
+  FIXED
+  PERCENT
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  FROZEN
+  ENDED
+  CANCELLED
+}
+
+enum LogStatus {
+  ON_TIME
+  LATE
+  SKIPPED
+}
+
+enum LabTestStatus {
+  REQUESTED
+  UPLOADED
+  REVIEWED
+}
+
+enum PhotoPose {
+  FRONT
+  SIDE
+  BACK
+  OTHER
+}
+
+model User {
+  id           String     @id @default(cuid())
+  phone        String     @unique
+  name         String
+  role         Role       @default(USER)
+  status       UserStatus @default(PENDING)
+  passwordHash String?
+  locale       String     @default("ar")
+  avatarUrl    String?
+
+  // health profile
+  address           String?
+  gender            Gender?
+  birthDate         DateTime?
+  heightCm          Float?
+  initialWeightKg   Float?
+  targetWeightKg    Float?
+  goal              String? // lose_weight | gain_muscle | maintain | health
+  activityLevel     String? // sedentary | light | moderate | active | very_active
+  healthConditions  String?
+  allergies         String?
+  medications       String?
+  injuries          String?
+  notes             String?
+
+  lastActiveAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  activatedAt  DateTime?
+
+  devices        Device[]
+  subscriptions  Subscription[]
+  payments       Payment[]
+  courses        Course[]
+  mealLogs       MealLog[]
+  exerciseLogs   ExerciseLog[]
+  sleepLogs      SleepLog[]
+  waterLogs      WaterLog[]
+  measurements   BodyMeasurement[]
+  photos         ProgressPhoto[]
+  moodLogs       MoodLog[]
+  messages       Message[]         @relation("conversation")
+  sentMessages   Message[]         @relation("sender")
+  labTests       LabTest[]
+  notifications  Notification[]
+  coachNotes     CoachNote[]
+  weeklyReports  WeeklyReport[]
+
+  @@index([status])
+  @@index([role])
+}
+
+model Device {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fcmToken  String   @unique
+  platform  String?
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model OtpRequest {
+  id         String    @id @default(cuid())
+  phone      String
+  purpose    String // login | signup
+  providerId String? // request_id from provider
+  codeHash   String? // only used by the dev stub
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+}
+
+model PricePlan {
+  id        String   @id @default(cuid())
+  months    Int      @unique
+  price     Int // in IQD
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Subscription {
+  id            String             @id @default(cuid())
+  userId        String
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  months        Int
+  basePrice     Int
+  discountType  DiscountType       @default(NONE)
+  discountValue Float              @default(0)
+  finalPrice    Int
+  startDate     DateTime
+  endDate       DateTime
+  status        SubscriptionStatus @default(ACTIVE)
+  frozenAt      DateTime?
+  frozenDays    Int                @default(0)
+  isRenewal     Boolean            @default(false)
+  notes         String?
+  createdAt     DateTime           @default(now())
+  payments      Payment[]
+
+  @@index([userId])
+  @@index([status, endDate])
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptionId String?
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  amount         Int
+  method         String        @default("cash") // cash | card | transfer | zaincash | other
+  paidAt         DateTime      @default(now())
+  note           String?
+  createdAt      DateTime      @default(now())
+
+  @@index([paidAt])
+  @@index([userId])
+}
+
+// ---------- Libraries ----------
+
+model FoodItem {
+  id              String   @id @default(cuid())
+  name            String
+  nameEn          String?
+  unit            String // piece | g | ml | cup | tbsp | tsp | slice | serving
+  unitAmount      Float    @default(1) // calories refer to this many units (e.g. 100 g)
+  calories        Float
+  protein         Float    @default(0)
+  carbs           Float    @default(0)
+  fat             Float    @default(0)
+  category        String?
+  imageUrl        String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  mealItems  MealOptionItem[]
+  logItems   MealLogItem[]
+}
+
+model Exercise {
+  id            String   @id @default(cuid())
+  name          String
+  nameEn        String?
+  description   String?
+  muscleGroup   String?
+  equipment     String?
+  videoUrl      String? // uploaded file key or external url
+  thumbnailUrl  String?
+  defaultSets   Int?
+  defaultReps   Int?
+  defaultDurationSec Int?
+  defaultRestSec Int?   @default(60)
+  caloriesPerMin Float? // rough burn estimate
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  courseExercises CourseExercise[]
+}
+
+// ---------- Courses (also used as templates) ----------
+
+model Course {
+  id                 String    @id @default(cuid())
+  userId             String?
+  user               User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isTemplate         Boolean   @default(false)
+  title              String
+  description        String?
+  startDate          DateTime?
+  endDate            DateTime?
+  isActive           Boolean   @default(true)
+  dailyCalorieTarget Int?
+  waterTargetMl      Int?      @default(2500)
+  proteinTargetG     Int?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  meals     CourseMeal[]
+  exercises CourseExercise[]
+  sleep     SleepPlan?
+
+  @@index([userId, isActive])
+  @@index([isTemplate])
+}
+
+model CourseMeal {
+  id                    String       @id @default(cuid())
+  courseId              String
+  course                Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  name                  String // Breakfast, Lunch, Snack...
+  time                  String // HH:mm local time
+  reminderMinutesBefore Int          @default(30)
+  daysOfWeek            Int[]        @default([1, 2, 3, 4, 5, 6, 7]) // ISO weekday 1=Mon..7=Sun
+  notes                 String?
+  order                 Int          @default(0)
+  options               MealOption[]
+  logs                  MealLog[]
+}
+
+model MealOption {
+  id         String           @id @default(cuid())
+  mealId     String
+  meal       CourseMeal       @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  label      String? // e.g. "Alternative 1"
+  isPrimary  Boolean          @default(true)
+  order      Int              @default(0)
+  items      MealOptionItem[]
+  logs       MealLog[]
+}
+
+model MealOptionItem {
+  id       String     @id @default(cuid())
+  optionId String
+  option   MealOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  foodId   String
+  food     FoodItem   @relation(fields: [foodId], references: [id])
+  quantity Float // in food units
+  note     String?
+}
+
+model CourseExercise {
+  id                    String      @id @default(cuid())
+  courseId              String
+  course                Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  exerciseId            String
+  exercise              Exercise    @relation(fields: [exerciseId], references: [id])
+  time                  String? // HH:mm, optional
+  reminderMinutesBefore Int         @default(15)
+  daysOfWeek            Int[]       @default([1, 2, 3, 4, 5, 6, 7])
+  sets                  Int?
+  reps                  Int?
+  durationSec           Int?
+  restSec               Int?        @default(60)
+  notes                 String?
+  order                 Int         @default(0)
+  logs                  ExerciseLog[]
+}
+
+model SleepPlan {
+  id                    String  @id @default(cuid())
+  courseId              String  @unique
+  course                Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  bedTime               String // HH:mm
+  wakeTime              String // HH:mm
+  reminderMinutesBefore Int     @default(30)
+  notes                 String?
+}
+
+// ---------- User logs ----------
+
+model MealLog {
+  id            String        @id @default(cuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseMealId  String?
+  courseMeal    CourseMeal?   @relation(fields: [courseMealId], references: [id], onDelete: SetNull)
+  optionId      String?
+  option        MealOption?   @relation(fields: [optionId], references: [id], onDelete: SetNull)
+  date          String // YYYY-MM-DD local
+  status        LogStatus     @default(ON_TIME)
+  totalCalories Float         @default(0)
+  totalProtein  Float         @default(0)
+  totalCarbs    Float         @default(0)
+  totalFat      Float         @default(0)
+  note          String?
+  loggedAt      DateTime      @default(now())
+  items         MealLogItem[]
+
+  @@index([userId, date])
+}
+
+model MealLogItem {
+  id        String   @id @default(cuid())
+  logId     String
+  log       MealLog  @relation(fields: [logId], references: [id], onDelete: Cascade)
+  foodId    String?
+  food      FoodItem? @relation(fields: [foodId], references: [id], onDelete: SetNull)
+  name      String
+  quantity  Float
+  unit      String
+  calories  Float
+  protein   Float    @default(0)
+  carbs     Float    @default(0)
+  fat       Float    @default(0)
+}
+
+model ExerciseLog {
+  id               String          @id @default(cuid())
+  userId           String
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseExerciseId String?
+  courseExercise   CourseExercise? @relation(fields: [courseExerciseId], references: [id], onDelete: SetNull)
+  date             String
+  status           LogStatus       @default(ON_TIME)
+  completedSets    Int?
+  completedReps    Int?
+  durationSec      Int?
+  completed        Boolean         @default(true)
+  note             String?
+  loggedAt         DateTime        @default(now())
+
+  @@unique([userId, courseExerciseId, date])
+  @@index([userId, date])
+}
+
+model SleepLog {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date       String // the morning date
+  bedTime    String
+  wakeTime   String
+  durationMin Int
+  quality    Int? // 1..5
+  status     LogStatus @default(ON_TIME)
+  note       String?
+  loggedAt   DateTime @default(now())
+
+  @@unique([userId, date])
+}
+
+model WaterLog {
+  id       String   @id @default(cuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date     String
+  amountMl Int
+  loggedAt DateTime @default(now())
+
+  @@index([userId, date])
+}
+
+model BodyMeasurement {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String
+  weightKg  Float?
+  waistCm   Float?
+  chestCm   Float?
+  hipsCm    Float?
+  armCm     Float?
+  thighCm   Float?
+  bodyFatPct Float?
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, date])
+}
+
+model ProgressPhoto {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String
+  pose      PhotoPose @default(FRONT)
+  fileKey   String
+  note      String?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, date])
+}
+
+model MoodLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String
+  mood      Int // 1..5
+  energy    Int // 1..5
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@unique([userId, date])
+}
+
+// ---------- Chat ----------
+
+model Message {
+  id             String    @id @default(cuid())
+  userId         String // the client the conversation belongs to
+  user           User      @relation("conversation", fields: [userId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User      @relation("sender", fields: [senderId], references: [id], onDelete: Cascade)
+  text           String?
+  fileKey        String?
+  fileName       String?
+  fileType       String? // image | video | audio | file
+  fileSize       Int?
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// ---------- Lab tests ----------
+
+model LabTest {
+  id           String        @id @default(cuid())
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  notes        String?
+  status       LabTestStatus @default(REQUESTED)
+  dueDate      DateTime?
+  adminComment String?
+  requestedAt  DateTime      @default(now())
+  uploadedAt   DateTime?
+  reviewedAt   DateTime?
+  files        LabTestFile[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model LabTestFile {
+  id        String   @id @default(cuid())
+  labTestId String
+  labTest   LabTest  @relation(fields: [labTestId], references: [id], onDelete: Cascade)
+  fileKey   String
+  fileName  String?
+  fileType  String?
+  createdAt DateTime @default(now())
+}
+
+// ---------- Notifications ----------
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String // activation | reminder_meal | reminder_exercise | reminder_sleep | water | mood | chat | lab | broadcast | subscription | coach
+  title     String
+  body      String
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Broadcast {
+  id         String   @id @default(cuid())
+  title      String
+  body       String
+  audience   String // all | active | expiring | inactive | custom
+  userIds    String[]
+  sentCount  Int      @default(0)
+  createdAt  DateTime @default(now())
+}
+
+// dedup key for scheduled jobs (reminders etc.)
+model JobRun {
+  key       String   @id
+  createdAt DateTime @default(now())
+}
+
+model CoachNote {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text      String
+  pinned    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model WeeklyReport {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStart  String // YYYY-MM-DD (Saturday)
+  weekEnd    String
+  data       Json
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, weekStart])
+}
+
+model Setting {
+  key   String @id
+  value Json
+}
