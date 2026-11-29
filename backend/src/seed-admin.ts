@@ -13,6 +13,13 @@ export async function ensureAdmin() {
   const existing = await prisma.user.findUnique({ where: { phone } });
   const passwordHash = config.admin.password ? await bcrypt.hash(config.admin.password, 10) : undefined;
   if (!existing) {
+    // Single super admin: if ADMIN_PHONE changed, move the current admin to the new number.
+    const current = await prisma.user.findFirst({ where: { role: 'ADMIN' }, orderBy: { createdAt: 'asc' } });
+    if (current) {
+      await prisma.user.update({ where: { id: current.id }, data: { phone, ...(passwordHash && !current.passwordHash ? { passwordHash } : {}) } });
+      console.log(`[admin] super admin phone changed to ${phone}`);
+      return;
+    }
     await prisma.user.create({ data: { phone, name: config.admin.name, role: 'ADMIN', status: 'ACTIVE', passwordHash } });
     console.log(`[admin] super admin created for ${phone}`);
   } else if (existing.role !== 'ADMIN' || (passwordHash && !existing.passwordHash)) {
