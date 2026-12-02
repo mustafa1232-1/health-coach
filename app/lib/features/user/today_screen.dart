@@ -133,7 +133,7 @@ class _DayBody extends ConsumerWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(course['title'] ?? '', style: const TextStyle(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 6),
-              Text('${t('calories')}: ${numFmt(cal)}${target != null ? ' / ${numFmt(target)}' : ''} kcal'),
+              Text('${t('calories')}: ${ltr('${numFmt(cal)}${target != null ? ' / ${numFmt(target)}' : ''} kcal')}'),
               if (target != null) ...[
                 const SizedBox(height: 6),
                 LinearProgressIndicator(value: (cal / target).clamp(0, 1), minHeight: 8, borderRadius: BorderRadius.circular(8), color: cal > target * 1.1 ? badColor : okColor),
@@ -218,7 +218,7 @@ class _WaterCard extends ConsumerWidget {
         Row(children: [
           const Icon(Icons.water_drop, color: infoColor),
           const SizedBox(width: 8),
-          Expanded(child: Text('${t('water')}: ${numFmt(total)} / ${numFmt(target)} ml', style: const TextStyle(fontWeight: FontWeight.w700))),
+          Expanded(child: Text('${t('water')}: ${ltr('${numFmt(total)} / ${numFmt(target)} ml')}', style: const TextStyle(fontWeight: FontWeight.w700))),
           if (editable) IconButton.outlined(onPressed: total > 0 ? () => add(-1) : null, icon: const Icon(Icons.remove), visualDensity: VisualDensity.compact),
           if (editable) const SizedBox(width: 6),
           if (editable) IconButton.filled(onPressed: () => add(250), icon: const Icon(Icons.add), visualDensity: VisualDensity.compact),
@@ -265,7 +265,7 @@ class _MealCard extends ConsumerWidget {
                 Text('${numFmt(it['macros']['calories'])} kcal', style: Theme.of(context).textTheme.bodySmall),
               ]),
             )),
-        if (options.length > 1) Text('+ ${options.length - 1} ${t('alternatives')}', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
+        if (options.length > 1) Text(options.length == 2 ? '+ ${t('one_alternative')}' : '+ ${options.length - 1} ${t('alternatives')}', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
         if ((meal['notes'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('📝 ${meal['notes']}', style: Theme.of(context).textTheme.bodySmall)),
         if (log != null) ...[
           const Divider(),

@@ -189,7 +189,7 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
             final f = items[i] as Json;
             return ListTile(
               title: Text(foodName(f)),
-              subtitle: Text('${numFmt(f['calories'])} kcal / ${numFmt(f['unitAmount'], digits: (f['unitAmount'] as num) % 1 == 0 ? 0 : 1)} ${t('unit_${f['unit']}')}'),
+              subtitle: Text('${ltr('${numFmt(f['calories'])} kcal / ${numFmt(f['unitAmount'], digits: (f['unitAmount'] as num) % 1 == 0 ? 0 : 1)} ${t('unit_${f['unit']}')}')}'),
               onTap: () => Navigator.pop(context, f),
             );
           },

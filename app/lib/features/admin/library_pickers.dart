@@ -78,7 +78,7 @@ class _PickerState extends ConsumerState<_Picker> {
               leading: foods ? null : Icon(x['videoUrl'] != null ? Icons.play_circle : Icons.fitness_center),
               title: Text(foods ? foodName(x) : exerciseName(x)),
               subtitle: Text(foods
-                  ? '${numFmt(x['calories'])} kcal / ${numFmt(x['unitAmount'], digits: (x['unitAmount'] as num) % 1 == 0 ? 0 : 1)} ${t('unit_${x['unit']}')} · ${x['category'] ?? ''}'
+                  ? '${ltr('${numFmt(x['calories'])} kcal / ${numFmt(x['unitAmount'], digits: (x['unitAmount'] as num) % 1 == 0 ? 0 : 1)} ${t('unit_${x['unit']}')}')} · ${x['category'] ?? ''}'
                   : '${x['muscleGroup'] ?? ''} ${x['equipment'] != null ? '· ${x['equipment']}' : ''}'),
               onTap: () => Navigator.pop(context, x),
             );

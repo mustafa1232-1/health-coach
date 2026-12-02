@@ -199,6 +199,7 @@ const Map<String, List<String>> _s = {
   'energy': ['الطاقة', 'Energy'],
   'alternatives': ['بدائل', 'alternatives'],
   'alternative': ['بديل', 'Alternative'],
+  'one_alternative': ['بديل واحد', '1 alternative'],
   'main_option': ['الوجبة الأساسية', 'Main option'],
   'skipped': ['تم تخطي الوجبة', 'Meal skipped'],
   'you_ate': ['تناولت', 'You ate'],

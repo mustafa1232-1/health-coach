@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import '../../core/format.dart';
@@ -78,19 +79,21 @@ class SimpleBarChart extends StatelessWidget {
   Widget build(BuildContext context) {
     if (bars.isEmpty) return SizedBox(height: height, child: const Center(child: Text('—')));
     final maxV = [...bars.map((b) => b.$2), target ?? 0].reduce((a, b) => a > b ? a : b);
+    final step = niceStep(maxV <= 0 ? 1 : maxV / 4);
+    final top = maxV <= 0 ? step * 4 : ((maxV * 1.05) / step).ceil() * step;
     return SizedBox(
       height: height,
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: BarChart(BarChartData(
-          maxY: maxV <= 0 ? 1 : maxV * 1.15,
-          gridData: FlGridData(show: true, drawVerticalLine: false, getDrawingHorizontalLine: (_) => FlLine(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .4), strokeWidth: 1)),
+          maxY: top,
+          gridData: FlGridData(show: true, drawVerticalLine: false, horizontalInterval: step, getDrawingHorizontalLine: (_) => FlLine(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .4), strokeWidth: 1)),
           borderData: FlBorderData(show: false),
           barTouchData: BarTouchData(touchTooltipData: BarTouchTooltipData(getTooltipItem: (g, gi, r, ri) => BarTooltipItem(fmt?.call(r.toY) ?? numFmt(r.toY), const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)))),
           titlesData: FlTitlesData(
             topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
             rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 44, getTitlesWidget: (v, m) => Text(fmt?.call(v) ?? numFmt(v), style: const TextStyle(fontSize: 10)))),
+            leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 44, interval: step, getTitlesWidget: (v, m) => Text(fmt?.call(v) ?? numFmt(v), style: const TextStyle(fontSize: 10)))),
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
@@ -121,4 +124,12 @@ class SimpleBarChart extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 1, 2, 5 × 10^n step at or above [raw], so axis labels never repeat.
+double niceStep(double raw) {
+  if (raw <= 1) return 1;
+  final mag = math.pow(10, (math.log(raw) / math.ln10).floor()).toDouble();
+  final n = raw / mag;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * mag;
 }
