@@ -28,7 +28,15 @@ jobs:
           cache: true
       - run: flutter --version
       - run: flutter pub get
-      - run: flutter build apk --release
+      - name: Release signing key (optional)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        if: env.KEYSTORE_B64 != ''
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > android/release.jks
+          printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=healthcoach\nkeyPassword=%s\n' "$KEYSTORE_PW" "$KEYSTORE_PW" > android/key.properties
+      - run: flutter build apk --release --build-number=${{ github.run_number }}
       - name: Rename APK
         run: cp build/app/outputs/flutter-apk/app-release.apk build/health-coach.apk
       - uses: actions/upload-artifact@v4

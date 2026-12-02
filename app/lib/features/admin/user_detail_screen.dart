@@ -309,7 +309,7 @@ class _DayTabState extends ConsumerState<_DayTab> {
             return ListView(padding: const EdgeInsets.all(16), children: [
               StatGrid(children: [
                 StatTile(label: t('calories'), value: '${totals['calories']}', sub: target == null ? 'kcal' : '/ $target kcal', icon: Icons.local_fire_department_outlined, color: target != null && totals['calories'] > target * 1.1 ? badColor : okColor),
-                StatTile(label: t('water'), value: '${d['water']['totalMl']}', sub: '/ ${d['water']['targetMl']} ml', icon: Icons.water_drop_outlined, color: infoColor),
+                StatTile(label: t('water'), value: '${d['water']['totalMl']}', sub: ltr('/ ${d['water']['targetMl']} ml'), icon: Icons.water_drop_outlined, color: infoColor),
                 StatTile(label: t('sleep'), value: d['sleepLog'] == null ? '-' : '${(d['sleepLog']['durationMin'] / 60).toStringAsFixed(1)} h', icon: Icons.bedtime_outlined, color: Colors.indigo),
                 StatTile(label: t('mood_energy'), value: d['mood'] == null ? '-' : '${d['mood']['mood']}/5 · ${d['mood']['energy']}/5', icon: Icons.mood),
               ]),

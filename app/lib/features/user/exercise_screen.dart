@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import '../../core/api.dart';
+import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -195,7 +196,7 @@ class _WorkoutTimerState extends State<WorkoutTimer> {
         Text(switch (phase) { 'work' => t('work'), 'rest' => t('rest'), 'done' => t('well_done'), _ => t('ready') }, style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 18)),
         const SizedBox(height: 8),
         Text(big, style: TextStyle(fontSize: 48, fontWeight: FontWeight.w900, color: color, fontFeatures: const [FontFeature.tabularFigures()])),
-        if (phase == 'work' || phase == 'rest') Text('${t('set')} $set / ${widget.sets}'),
+        if (phase == 'work' || phase == 'rest') Text('${t('set')} ${ltr('$set / ${widget.sets}')}'),
         const SizedBox(height: 12),
         Row(children: [
           Expanded(child: FilledButton(onPressed: phase == 'ready' || phase == 'done' ? _start : null, child: Text(phase == 'done' ? t('again') : t('start')))),

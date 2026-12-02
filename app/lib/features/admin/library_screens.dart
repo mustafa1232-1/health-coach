@@ -80,7 +80,7 @@ class _FoodsScreenState extends ConsumerState<FoodsScreen> {
                             ...g.value.map((f) => ListTile(
                                   leading: (f['imageUrl'] ?? '').toString().isEmpty ? const CircleAvatar(child: Icon(Icons.restaurant, size: 18)) : NetImage(f['imageUrl'], width: 44, height: 44, radius: BorderRadius.circular(10)),
                                   title: Text(foodName(f), style: TextStyle(decoration: f['isActive'] == false ? TextDecoration.lineThrough : null)),
-                                  subtitle: Text('${numFmt(f['calories'])} kcal / ${numFmt(f['unitAmount'], digits: (f['unitAmount'] as num) % 1 == 0 ? 0 : 1)} ${t('unit_${f['unit']}')} · P ${f['protein']} · C ${f['carbs']} · F ${f['fat']}'),
+                                  subtitle: Text('${ltr('${numFmt(f['calories'])} kcal / ${numFmt(f['unitAmount'], digits: (f['unitAmount'] as num) % 1 == 0 ? 0 : 1)} ${t('unit_${f['unit']}')}')} · P ${f['protein']} · C ${f['carbs']} · F ${f['fat']}'),
                                   onTap: () async {
                                     if (await showFoodForm(context, ref, food: f) != null) _load();
                                   },
